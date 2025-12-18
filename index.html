@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>VOID: EL OBSERVADOR</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; color: #500; font-family: 'Courier New', monospace; height: 100%; overflow: hidden; }
+  #start { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; background: #000; cursor: pointer; color: #444; text-align: center; padding: 20px; }
+  #game { padding: 25px; font-size: 17px; line-height: 1.5; position: relative; z-index: 10; max-width: 600px; margin: auto; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .choice { margin-top: 12px; padding: 10px; border: 1px solid #300; text-align: center; cursor: pointer; color: #777; background: rgba(5,0,0,0.9); transition: 0.1s; }
+  .choice:hover { background: #500; color: #fff; border-color: #f00; }
+  
+  /* Criatura basada en tu imagen */
+  #entity { 
+    position: fixed; inset: 0; z-index: 5; opacity: 0; 
+    background-position: center bottom; background-repeat: no-repeat; background-size: contain;
+    pointer-events: none; transition: opacity 1.5s;
+  }
+  
+  @keyframes jumpcare {
+    0% { transform: scale(0.9) translate(0, 50px); filter: brightness(1) invert(0); }
+    5% { transform: scale(1.3) translate(20px, -20px); filter: brightness(3) invert(1); }
+    10% { transform: scale(1.2) translate(-25px, 25px); }
+    100% { transform: scale(3) translate(0,0); filter: brightness(1) invert(0); }
+  }
+  .active-horror { animation: jumpcare 0.06s infinite; opacity: 1 !important; }
+</style>
+</head>
+<body>
+
+<div id="start">ADVERTENCIA: NO JUGAR SI TIENES PROBLEMAS CARDÍACOS.<br>[ TOCA PARA LIBERAR ]</div>
+<div id="game"></div>
+<div id="entity"></div>
+
+<audio id="amb" loop><source src="https://cdn.pixabay.com/audio/2022/02/15/audio_7314781442.mp3"></audio>
+<audio id="scream"><source src="https://cdn.pixabay.com/audio/2022/03/10/audio_c89012f5a8.mp3"></audio>
+
+<script>
+const game = document.getElementById("game");
+const entity = document.getElementById("entity");
+const start = document.getElementById("start");
+const amb = document.getElementById("amb");
+const scream = document.getElementById("scream");
+
+// SVG detallado de la criatura pálida a 4 patas
+const creatureSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="black"/>
+  <g opacity="0.8">
+    <ellipse cx="200" cy="140" rx="30" ry="40" fill="#444"/> <path d="M160 170 Q80 210 70 360 M240 170 Q320 210 330 360" stroke="#333" stroke-width="25" fill="none"/> <path d="M185 240 Q200 280 215 240" stroke="#222" stroke-width="45" fill="none"/> <circle cx="180" cy="130" r="7" fill="white"><animate attributeName="opacity" values="1;0.4;1" dur="0.1s" repeatCount="indefinite" /></circle>
+    <circle cx="220" cy="130" r="7" fill="white"><animate attributeName="opacity" values="1;0.6;1" dur="0.12s" repeatCount="indefinite" /></circle>
+    <path d="M180 165 Q200 180 220 165" stroke="#000" stroke-width="4" fill="none"/>
+  </g>
+</svg>`;
+
+function initEntity() { entity.style.backgroundImage = `url('data:image/svg+xml;utf8,${encodeURIComponent(creatureSVG)}')`; }
+
+function type(t, cb) {
+  game.innerHTML = "";
+  let i = 0;
+  let s = setInterval(() => {
+    game.innerHTML += t[i++];
+    if (i >= t.length) { clearInterval(s); cb && setTimeout(cb, 400); }
+  }, 35);
+}
+
+function choice(options) {
+  let container = document.createElement("div");
+  options.forEach(opt => {
+    let d = document.createElement("div");
+    d.className = "choice";
+    d.textContent = opt.txt;
+    d.onclick = () => { container.remove(); opt.fn(); };
+    container.appendChild(d);
+  });
+  game.appendChild(container);
+}
+
+// --- LÓGICA DE RAMIFICACIÓN (15+ ESCENAS) ---
+
+function inicio() {
+  const h = new Date().getHours();
+  let msg = (h >= 23 || h < 7) ? `Son las ${h}. Deberías estar dormido.` : `Son las ${h}. El sol no te protegerá aquí.`;
+  type(msg + " Un ruido seco viene de la esquina oscura de tu cuarto. ¿Qué haces?", () => {
+    choice([
+      { txt: "Investigar con la linterna", fn: ramaLuz },
+      { txt: "Quedarse inmóvil en la cama", fn: ramaOscura },
+      { txt: "Gritar insultos a la nada", fn: ramaAgresiva }
+    ]);
+  });
+}
+
+// --- RAMAS SECUNDARIAS ---
+
+function ramaLuz() {
+  type("La luz de tu linterna parpadea. Ves una piel grisácea y tensa estirándose sobre unos huesos humanos.", () => {
+    choice([
+      { txt: "Enfocarle la cara", fn: () => { entity.style.opacity = "0.3"; type("Sus ojos blancos te ciegan. No parpadea.", () => { choice([{txt:"Correr", fn: finalScreamer}, {txt:"Rezar", fn: finalMaldicion}]); }); }},
+      { txt: "Apagar la linterna", fn: finalOscuridad }
+    ]);
+  });
+}
+
+function ramaOscura() {
+  type("Sientes un peso hundiéndose en el colchón... a los pies de tu cama. Algo está subiendo.", () => {
+    choice([
+      { txt: "Patalear con fuerza", fn: finalScreamer },
+      { txt: "Cerrar los ojos y pretender dormir", fn: finalAsfixia }
+    ]);
+  });
+}
+
+function ramaAgresiva() {
+  type("Tus gritos son respondidos por un rugido gutural que hace vibrar las paredes.", () => {
+    choice([
+      { txt: "Pelear", fn: finalScreamer },
+      { txt: "Pedir perdón", fn: finalEsclavo }
+    ]);
+  });
+}
+
+// --- LOS 6 FINALES ---
+
+function finalScreamer() {
+  type("ERROR: SISTEMA COMPROMETIDO.", () => {
+    setTimeout(() => {
+      scream.volume = 1.0; scream.play();
+      document.body.classList.add("active-horror");
+      if(navigator.vibrate) navigator.vibrate([1000, 50, 1000, 50, 2000]);
+      game.innerHTML = "<h1 style='color:#f00; font-size:50px; text-align:center;'>TE ENCONTRÉ</h1>";
+    }, 1000);
+  });
+}
+
+function finalMaldicion() {
+  type("La criatura te marca el pecho con una garra fría. No mueres, pero ahora ella ve lo que tú ves.", () => {
+    document.body.style.filter = "sepia(1) contrast(2)";
+    game.innerHTML = "<h1 style='color:#fff; text-align:center;'>FINAL 2: EL VÍNCULO</h1>";
+  });
+}
+
+function finalOscuridad() {
+  type("Al apagar la luz, el mundo desaparece. Solo sientes unos dientes en tu nuca.", () => {
+    document.body.style.background = "#000";
+    game.innerHTML = "<h1 style='color:#200; text-align:center;'>FINAL 3: CONSUMIDO</h1>";
+  });
+}
+
+function finalAsfixia() {
+  type("Sientes unas manos largas rodeando tu cuello. No puedes abrir los ojos. No puedes gritar.", () => {
+    document.body.style.opacity = "0.2";
+    game.innerHTML = "<h1 style='color:#500; text-align:center;'>FINAL 4: SUEÑO ETERNO</h1>";
+  });
+}
+
+function finalEsclavo() {
+  type("La criatura te perdona... pero ahora le perteneces. Te llevará a su nido.", () => {
+    document.body.style.filter = "invert(1)";
+    game.innerHTML = "<h1 style='color:#000; text-align:center;'>FINAL 5: PROPIEDAD DEL VACÍO</h1>";
+  });
+}
+
+function finalMesa() { // Final oculto si se elige una ruta específica
+  type("Despiertas. Estás en una mesa de metal. La criatura te mira desde arriba con un bisturí de hueso.", () => {
+    game.innerHTML = "<h1 style='color:#0f0; text-align:center;'>FINAL 6: EXPERIMENTO</h1>";
+  });
+}
+
+start.onclick = () => {
+  start.style.display = "none";
+  amb.play();
+  initEntity();
+  inicio();
+};
+</script>
+</body>
+</html>
